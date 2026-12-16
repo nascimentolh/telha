@@ -1,13 +1,14 @@
 using Telha.App;
 using Telha.Menu;
 using Windows.Devices.Enumeration;
+using static Telha.Languages.Text;
 
 namespace Telha.Sound;
 
 /// Som no lugar da tela de Configurações do Windows.
 static class SoundMenu
 {
-    const string Hint = "Som";
+    static string Hint => T("Sound");
 
     public static async void Open(MenuWindow menu)
     {
@@ -27,12 +28,12 @@ static class SoundMenu
                 foreach (var d in await DeviceInformation.FindAllAsync(flow == Flow.Output ? DeviceClass.AudioRender : DeviceClass.AudioCapture))
                 {
                     if (!d.IsEnabled || EndpointId(d.Id) is not { } id) continue;
-                    items.Add(new((id == current ? "  ● " : "  ○ ") + d.Name, id == current ? "em uso" : "",
+                    items.Add(new((id == current ? "  ● " : "  ○ ") + d.Name, id == current ? T("in use") : "",
                         async () => { CoreAudio.SetDefault(id); await Refresh(menu); }) { Stay = true });
                 }
             }
             items.AddRange(Apps());
-            items.Add(new("Configurações de som do Windows", "", () => Commands.Open("ms-settings:sound")));
+            items.Add(new(T("Windows sound settings"), "", () => Commands.Open("ms-settings:sound")));
             menu.Update(Hint, items);
         }
         catch (Exception e) { State.Log(e); }   // os volumes continuam na tela
@@ -44,7 +45,7 @@ static class SoundMenu
     static Item? Master(MenuWindow menu, Flow flow)
     {
         if (CoreAudio.Read(flow) is not { } now) return null;
-        return new(flow == Flow.Output ? "Volume" : "Microfone", now.Muted ? "mudo" : "",
+        return new(flow == Flow.Output ? T("Volume") : T("Microphone"), now.Muted ? T("muted") : "",
             async () => { CoreAudio.ToggleMute(flow); await Refresh(menu); })
             { Stay = true, Level = new(now.Level, v => CoreAudio.SetLevel(flow, v)) };
     }

@@ -5,6 +5,7 @@ using Windows.Devices.Radios;
 using Windows.Devices.WiFi;
 using Windows.Networking.Connectivity;
 using Windows.Security.Credentials;
+using static Telha.Languages.Text;
 
 namespace Telha.Network;
 
@@ -15,15 +16,15 @@ static class Wifi
 
     public static async void Open(MenuWindow menu)
     {
-        menu.Open(Hint, [new("Procurando redes…", "", null)]);
+        menu.Open(Hint, [new(T("Looking for networks…"), "", null)]);
         try
         {
             var adapter = (await WiFiAdapter.FindAllAdaptersAsync()).FirstOrDefault();
-            if (adapter == null) { menu.Update(Hint, [new("Nenhum adaptador de Wi-Fi", "", null), WindowsSettings]); return; }
+            if (adapter == null) { menu.Update(Hint, [new(T("No Wi-Fi adapter"), "", null), WindowsSettings]); return; }
             var radio = (await Radio.GetRadiosAsync()).FirstOrDefault(r => r.Kind == RadioKind.WiFi);
             if (radio is { State: not RadioState.On })
             {
-                menu.Update(Hint, [new("Ligar Wi-Fi", "está desligado", () => Switch(menu, radio, RadioState.On)), WindowsSettings]);
+                menu.Update(Hint, [new(T("Turn Wi-Fi on"), T("it is off"), () => Switch(menu, radio, RadioState.On)), WindowsSettings]);
                 return;
             }
             menu.Update(Hint, await Items(menu, adapter, radio));   // o que o Windows já sabe, na hora
@@ -33,11 +34,11 @@ static class Wifi
         catch (Exception e)   // sem permissão de localização, adaptador ocupado, removido no meio...
         {
             State.Log(e);
-            menu.Update(Hint, [new("Não deu para listar as redes", "o Windows pode exigir a localização ligada", null), WindowsSettings]);
+            menu.Update(Hint, [new(T("Could not list networks"), T("Windows may require location to be on"), null), WindowsSettings]);
         }
     }
 
-    static Item WindowsSettings => new("Configurações de rede do Windows", "", () => Commands.Open("ms-settings:network"));
+    static Item WindowsSettings => new(T("Windows network settings"), "", () => Commands.Open("ms-settings:network"));
 
     static async Task<IReadOnlyList<Item>> Items(MenuWindow menu, WiFiAdapter adapter, Radio? radio)
     {
@@ -52,16 +53,16 @@ static class Wifi
             {
                 bool open = n.SecuritySettings.NetworkAuthenticationType == NetworkAuthenticationType.Open80211;
                 var (label, run) =
-                    n.Ssid == current ? ("conectado", (Action?)null) :
-                    saved.Contains(n.Ssid) ? ("salva", () => ConnectSaved(n.Ssid)) :
-                    open ? ("aberta", () => Connect(menu, adapter, n, null)) :
-                    ("pede senha", () => AskPassword(menu, adapter, n, $"Senha de {n.Ssid}"));
+                    n.Ssid == current ? (T("connected"), (Action?)null) :
+                    saved.Contains(n.Ssid) ? (T("saved"), () => ConnectSaved(n.Ssid)) :
+                    open ? (T("open"), () => Connect(menu, adapter, n, null)) :
+                    (T("needs password"), () => AskPassword(menu, adapter, n, T("Password for {0}", n.Ssid)));
                 return new Item(n.Ssid, $"{label}  {"▂▄▆█"[..Math.Clamp((int)n.SignalBars, 1, 4)],-4}", run);
             }).ToList();
 
-        items.Add(new("Procurar de novo", "", () => Open(menu)));
-        if (current != null) items.Add(new($"Desconectar de {current}", "", adapter.Disconnect));
-        if (radio != null) items.Add(new("Desligar Wi-Fi", "", () => Switch(menu, radio, RadioState.Off)));
+        items.Add(new(T("Scan again"), "", () => Open(menu)));
+        if (current != null) items.Add(new(T("Disconnect from {0}", current), "", adapter.Disconnect));
+        if (radio != null) items.Add(new(T("Turn Wi-Fi off"), "", () => Switch(menu, radio, RadioState.Off)));
         items.Add(WindowsSettings);
         return items;
     }
@@ -77,14 +78,14 @@ static class Wifi
                 ? await adapter.ConnectAsync(n, WiFiReconnectionKind.Automatic)
                 : await adapter.ConnectAsync(n, WiFiReconnectionKind.Automatic, new PasswordCredential { Password = password });
             if (r.ConnectionStatus == WiFiConnectionStatus.Success) return;
-            if (r.ConnectionStatus == WiFiConnectionStatus.InvalidCredential) AskPassword(menu, adapter, n, $"Senha errada, tente de novo ({n.Ssid})");
+            if (r.ConnectionStatus == WiFiConnectionStatus.InvalidCredential) AskPassword(menu, adapter, n, T("Wrong password, try again ({0})", n.Ssid));
             else Failed(menu, n.Ssid, r.ConnectionStatus.ToString());
         }
-        catch (Exception e) { State.Log(e.Message); Failed(menu, n.Ssid, "erro"); }
+        catch (Exception e) { State.Log(e.Message); Failed(menu, n.Ssid, T("error")); }
     }
 
     static void Failed(MenuWindow menu, string ssid, string why) =>
-        menu.Open("Wi-Fi falhou", [new($"Não conectou em {ssid}", why, null), new("Voltar", "", () => Open(menu))]);
+        menu.Open(T("Wi-Fi failed"), [new(T("Could not connect to {0}", ssid), why, null), new(T("Back"), "", () => Open(menu))]);
 
     /// O perfil salvo já tem a senha.
     static void ConnectSaved(string ssid)

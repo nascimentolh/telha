@@ -7,8 +7,10 @@ namespace Telha.Hotkeys;
 
 [Flags] enum Mods { None = 0, Super = 1, Shift = 2, Ctrl = 4, Alt = 8 }
 
-sealed record Binding(string Keys, string Description, Action Run)
+sealed record Binding(string Keys, string Description, Action Run, string Arg = "")
 {
+    public string Label => Languages.Text.T(Description, Languages.Text.T(Arg));
+
     public (Mods, int) Parse()
     {
         var parts = Keys.Split('+');

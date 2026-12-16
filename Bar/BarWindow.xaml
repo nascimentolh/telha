@@ -27,7 +27,7 @@
   </Window.Resources>
   <Grid Margin="6,0">
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-      <Button x:Name="Logo" ToolTip="Menu (Super+Alt+Espaço)">
+      <Button x:Name="Logo">
         <Path Data="M0,0 H6 V12 H0 Z M8,0 H14 V5 H8 Z M8,7 H14 V12 H8 Z" Fill="{DynamicResource Accent}"/>
       </Button>
       <StackPanel x:Name="Workspaces" Orientation="Horizontal"/>
@@ -39,12 +39,12 @@
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
       <Button x:Name="Music" Visibility="Collapsed" MaxWidth="360" Margin="0,0,10,0"/>
       <StackPanel x:Name="TrayIcons" Orientation="Horizontal" Visibility="Collapsed"/>
-      <Button x:Name="Tray" Style="{StaticResource Icon}" Content="&#xE76B;" ToolTip="Ícones da bandeja (botão direito: barra do Windows)"/>
-      <Button x:Name="Network" Style="{StaticResource Icon}" ToolTip="Rede"/>
+      <Button x:Name="Tray" Style="{StaticResource Icon}" Content="&#xE76B;"/>
+      <Button x:Name="Network" Style="{StaticResource Icon}"/>
       <Button x:Name="Volume" Style="{StaticResource Icon}"/>
-      <Button x:Name="Cpu" ToolTip="Gerenciador de Tarefas"/>
-      <Button x:Name="Memory" ToolTip="Memória em uso"/>
-      <Button x:Name="Power" Style="{StaticResource Icon}" Content="&#xE7E8;" ToolTip="Sistema (Super+Esc)"/>
+      <Button x:Name="Cpu"/>
+      <Button x:Name="Memory"/>
+      <Button x:Name="Power" Style="{StaticResource Icon}" Content="&#xE7E8;"/>
     </StackPanel>
   </Grid>
 </Window>

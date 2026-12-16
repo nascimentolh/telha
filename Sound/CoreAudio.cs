@@ -111,7 +111,7 @@ static class CoreAudio
             for (int i = 0; i < count; i++)
             {
                 if (sessions.GetSession(i, out var o) != 0 || o is not ISession s) continue;
-                if (s.IsSystemSoundsSession() == 0) { found.Add(("Sons do sistema", (ISimpleVolume)o)); continue; }
+                if (s.IsSystemSoundsSession() == 0) { found.Add((Languages.Text.T("System sounds"), (ISimpleVolume)o)); continue; }
                 s.GetProcessId(out int pid);
                 try { found.Add((Name(pid), (ISimpleVolume)o)); }
                 catch (ArgumentException) { }   // o app já fechou

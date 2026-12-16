@@ -107,11 +107,11 @@ try {
   Check 'fechar não pula de workspace' (Cloaked 1)
   $telha.Kill(); $telha.WaitForExit()
   Check 'depois de morto a janela segue escondida' (Cloaked 1)
-  Start-Process $exe '--restaurar' -Wait
-  Check '--restaurar devolve a janela' (-not (Cloaked 1))
+  Start-Process $exe '--restore' -Wait
+  Check '--restore devolve a janela' (-not (Cloaked 1))
 } catch { "ERRO $_"; $script:fail++ } finally {
   if (!$telha.HasExited) { $telha.Kill(); $telha.WaitForExit() }
-  Start-Process $exe '--restaurar' -Wait
+  Start-Process $exe '--restore' -Wait
   $procs | Where-Object { !$_.HasExited } | Stop-Process
 }
 "$script:fail falha(s)"; exit $script:fail

@@ -7,6 +7,7 @@ namespace Telha.App;
 sealed class State
 {
     public string Theme { get; set; } = "tokyo-night";
+    public string? Language { get; set; }   // null = o do Windows
     public HashSet<long> Hidden { get; set; } = [];
     public HashSet<long> Translucent { get; set; } = [];
     /// "janela:processo" -> workspace, para reabrir o Telha sem embaralhar tudo.

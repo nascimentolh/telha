@@ -44,7 +44,7 @@ try {
 } catch { "ERRO $_"; $script:fail++ } finally {
   [void][U]::PostMessageW([U]::FindWindowW([NullString]::Value, 'Telha Bar'), 0x10, 0, 0)
   if (!$telha.WaitForExit(5000)) { $telha.Kill(); $telha.WaitForExit(); 'telha nao fechou limpo'; $script:fail++ }
-  Start-Process $exe '--restaurar' -Wait
+  Start-Process $exe '--restore' -Wait
   Start-Sleep 1
   foreach ($h in $terms) { Check "terminal $h vivo, visivel e no lugar ($($before[$h]) -> $(Raw $h))" ([U]::IsWindow($h) -and !(Cloak $h) -and (Raw $h) -eq $before[$h]) }
   [U]::mouse_event(1, 0, 0, 0, 0)   # sem input recente o Windows recusa a troca de foco

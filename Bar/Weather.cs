@@ -12,7 +12,7 @@ static class Weather
     {
         try
         {
-            var parts = (await Http.GetStringAsync("https://wttr.in/?format=%t|%C|%l&lang=pt&m")).Trim().Split('|');
+            var parts = (await Http.GetStringAsync($"https://wttr.in/?format=%t|%C|%l&lang={Languages.Text.Code}&m")).Trim().Split('|');
             return parts.Length == 3 && parts[0].EndsWith("°C") ? (parts[0].TrimStart('+'), $"{parts[1]}, {parts[2]}") : null;
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { return null; }

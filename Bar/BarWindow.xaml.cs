@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Net.NetworkInformation;
 using System.Windows;
 using System.Windows.Controls;
@@ -7,13 +6,14 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Telha.App;
+using Telha.Languages;
 using Telha.Tiling;
+using static Telha.Languages.Text;
 
 namespace Telha.Bar;
 
 partial class BarWindow : Window
 {
-    static readonly CultureInfo Pt = new("pt-BR");
     readonly WindowManager _wm;
     bool _longDate;
     long _idle, _total;
@@ -42,7 +42,7 @@ partial class BarWindow : Window
         _tray.Changed += RefreshTray;
         Music.Click += (_, _) => NowPlaying.Toggle();
         Memory.Click += (_, _) => Commands.Open("taskmgr.exe");
-        WeatherText.Click += (_, _) => Commands.Open("https://wttr.in/?lang=pt");
+        WeatherText.Click += (_, _) => Commands.Open($"https://wttr.in/?lang={Text.Code}");
         Closed += (_, _) => _tray.Dispose();
         Network.Click += (_, _) => Commands.WifiMenu();
         Cpu.Click += (_, _) => Commands.Open("taskmgr.exe");
@@ -52,6 +52,8 @@ partial class BarWindow : Window
         Clock.Click += (_, _) => { _longDate = !_longDate; Tick(); };
 
         wm.Changed += Refresh;
+        Text.Changed += () => { Localize(); Tick(); RefreshWeather(); };
+        Localize();
         new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => Tick(), Dispatcher).Start();
         new DispatcherTimer(TimeSpan.FromMinutes(30), DispatcherPriority.Background, (_, _) => RefreshWeather(), Dispatcher).Start();
         Refresh();
@@ -64,6 +66,16 @@ partial class BarWindow : Window
         Wanted = !Wanted;
         _wm.BarHeight = Wanted ? HeightPx : 0;
         _wm.Apply();
+    }
+
+    void Localize()
+    {
+        Logo.ToolTip = $"{T("Telha menu")} (Super+Alt+{T("Space")})";
+        Tray.ToolTip = T("Tray icons (right click: Windows taskbar)");
+        Network.ToolTip = T("Network");
+        Cpu.ToolTip = T("Task Manager");
+        Memory.ToolTip = T("Memory in use");
+        Power.ToolTip = $"{T("System")} (Super+Esc)";
     }
 
     void Place()
@@ -112,7 +124,7 @@ partial class BarWindow : Window
         var (text, playing) = await NowPlaying.Read();
         Music.Visibility = text == "" ? Visibility.Collapsed : Visibility.Visible;
         Music.Content = new TextBlock { Text = "♪ " + text, TextTrimming = TextTrimming.CharacterEllipsis, Opacity = playing ? 1 : .5 };
-        Music.ToolTip = text + (playing ? "  (clique pausa)" : "  (clique toca)");
+        Music.ToolTip = text + (playing ? $"  ({T("click to pause")})" : $"  ({T("click to play")})");
     }
 
     void Refresh()
@@ -141,13 +153,13 @@ partial class BarWindow : Window
         Settle();
         RefreshMusic();
         var now = DateTime.Now;
-        var text = now.ToString(_longDate ? "dd 'de' MMMM 'de' yyyy" : "dddd HH:mm", Pt);
+        var text = now.ToString(_longDate ? "D" : "dddd HH:mm", Text.Culture);
         Clock.Content = char.ToUpper(text[0]) + text[1..];
         Network.Content = NetworkInterface.GetIsNetworkAvailable() ? "\uE774" : "\uEB55";
 
         var (level, muted) = Sound.CoreAudio.Read() ?? (0, true);
         Volume.Content = muted ? "\uE74F" : level < 34 ? "\uE993" : level < 67 ? "\uE994" : "\uE995";
-        Volume.ToolTip = $"Volume {level}%  (roda: ajusta, botão direito: mudo)";
+        Volume.ToolTip = $"{T("Volume")} {level}%  ({T("wheel: adjust, right click: mute")})";
 
         Native.GetSystemTimes(out long idle, out long kernel, out long user);
         long total = kernel + user;

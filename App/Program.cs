@@ -16,7 +16,7 @@ static class Program
     [STAThread]
     static int Main(string[] args)
     {
-        if (args.Contains("--selftest")) { Tree.SelfTest(); return 0; }
+        if (args.Contains("--selftest")) { Tree.SelfTest(); Languages.Text.SelfTest(); return 0; }
 
         using var mutex = new Mutex(true, "Telha", out bool first);
         if (!first) return 1;
@@ -27,7 +27,7 @@ static class Program
         Taskbar.Restore();
         WindowsMode.Restore();
         TerminalTheme.Remove();
-        if (args.Contains("--restaurar")) return 0;
+        if (args.Contains("--restore") || args.Contains("--restaurar")) return 0;
 
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         var wm = new WindowManager { BarHeight = BarWindow.HeightPx };
