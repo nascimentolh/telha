@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Windows;
 using Microsoft.Win32;
 using Telha.Bar;
+using Telha.Games;
 using Telha.Hotkeys;
 using Telha.Languages;
 using Telha.Menu;
@@ -17,14 +18,15 @@ static class Commands
 {
     static WindowManager _wm = null!;
     static MenuWindow _menu = null!;
+    static OverlayWindow _overlay = null!;
     static Binding[] _bindings = [];
 
     /// Se o tema também muda o Windows Terminal e o modo claro/escuro do Windows.
     public static bool PaintSystem { get; set; } = true;
 
-    public static Binding[] Setup(WindowManager wm, BarWindow bar, MenuWindow menu)
+    public static Binding[] Setup(WindowManager wm, BarWindow bar, MenuWindow menu, OverlayWindow overlay)
     {
-        (_wm, _menu) = (wm, menu);
+        (_wm, _menu, _overlay) = (wm, menu, overlay);
         List<Binding> b =
         [
             new("Super+Return", "Terminal", () => Open("wt.exe")),
@@ -60,6 +62,9 @@ static class Commands
             new("Super+Ctrl+Shift+Space", "Themes", ThemeMenu),
             new("Super+Back", "Toggle transparency", wm.ToggleTransparency),
             new("Super+Shift+Back", "Toggle gaps", wm.ToggleGaps),
+
+            new("Super+Shift+P", "Performance overlay", overlay.Toggle),
+            new("Super+Ctrl+P", "Treat this app as a game / stop", wm.ToggleGame),
 
             new("Super+Ctrl+A", "Sound", AudioMenu),
             new("Super+Ctrl+B", "Bluetooth", () => Open("ms-settings:bluetooth")),
@@ -103,6 +108,7 @@ static class Commands
         new(T("Apps"), Pretty("Super+Space"), Launcher),
         new(T("Themes"), Pretty("Super+Ctrl+Shift+Space"), ThemeMenu),
         new(T("Keyboard shortcuts"), "Super+K", KeysMenu),
+        new(T("Games"), T("overlay, FPS"), GamesMenu),
         new(T("Windows taskbar"), T("tray, notifications"), Taskbar.Toggle),
         new(T("Start with Windows"), Autostart ? T("on") : T("off"), () => Autostart = !Autostart),
         new(T("Language"), Text.All.First(l => l.Code == Text.Code).Name, LanguageMenu),
@@ -120,6 +126,25 @@ static class Commands
 
     public static void AudioMenu() => Sound.SoundMenu.Open(_menu);
     public static void WifiMenu() => Network.Wifi.Open(_menu);
+
+    static void GamesMenu()
+    {
+        List<Item> items =
+        [
+            new(T("Performance overlay in games"), T(State.Current.Overlay ? "on" : "off"), _overlay.ToggleInGames),
+            new(T("Show the overlay now"), Pretty("Super+Shift+P"), _overlay.Toggle),
+            FramePermission.Granted
+                ? new(T("FPS counter"), T("on"), null)
+                : new(T("Allow the FPS counter"), T("asks for administrator once"), AllowFrames),
+        ];
+        if (_wm.Active is var app && app != 0)
+            items.Add(new(T(GameDetector.IsGame(app) ? "{0} is not a game" : "Treat {0} as a game", System.IO.Path.GetFileNameWithoutExtension(GameDetector.PathOf(app))),
+                Pretty("Super+Ctrl+P"), _wm.ToggleGame));
+        _menu.Open(T("Games"), items);
+    }
+
+    static async void AllowFrames() =>
+        _menu.Open(T("Games"), [new(T(await FramePermission.Ask() ? "Done. Sign out and back in to finish" : "Permission not granted"), "", null)]);
 
     static void LanguageMenu() => _menu.Open(T("Language"), [
         new(T("Same as Windows"), State.Current.Language == null ? T("current") : "", () => Text.Use(null)),

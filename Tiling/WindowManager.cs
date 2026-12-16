@@ -1,5 +1,6 @@
 using System.Windows.Threading;
 using Telha.App;
+using Telha.Games;
 using static Telha.App.Native;
 
 namespace Telha.Tiling;
@@ -49,7 +50,11 @@ sealed class WindowManager
 
     Workspace Cur => _ws[Current];
     public bool IsEmpty(int n) => _ws[n].Empty;
-    public bool IsFullscreen => Cur.Fullscreen != 0;
+    /// Something covers the whole screen: our own fullscreen, or a game or video that did it alone.
+    public bool IsFullscreen => Cur.Fullscreen != 0 || _covered;
+    bool _covered;
+    /// Game in the foreground (0 if none). Telha stays out of its way: no resizing, decoration or focus stealing.
+    public nint Game { get; private set; }
     public IEnumerable<nint> WindowsOf(int n) => _ws[n].All;
 
     static Area Monitor => new(0, 0, GetSystemMetrics(0), GetSystemMetrics(1));
@@ -80,6 +85,7 @@ sealed class WindowManager
         if (Active != 0) Cur.Focused = Active;
         Apply();
         if (Active == 0 && Cur.All.FirstOrDefault() is var first && first != 0) Focus(first);
+        LookAtFront();
     }
 
     void Listen(uint min, uint max)
@@ -88,7 +94,7 @@ sealed class WindowManager
         // listas que estão sendo percorridas.
         WinEventProc p = (_, ev, h, obj, child, _, _) =>
         {
-            if (obj == 0 && child == 0 && h != 0 && (ev != 0x800B || _home.ContainsKey(h)))
+            if (obj == 0 && child == 0 && h != 0 && (ev != 0x800B || _home.ContainsKey(h) || h == GetForegroundWindow()))
                 Dispatcher.CurrentDispatcher.BeginInvoke(() => OnEvent(ev, h));
         };
         _keepAlive.Add(p);
@@ -105,18 +111,23 @@ sealed class WindowManager
             case 0x0016 or 0x8001: Gone(h); break;
             case 0x8003: if (!IsWindowVisible(h) && !Cloak.IsHidden(h)) Gone(h); break;
             case 0x8017: if (!Cloak.IsHidden(h) && IsCloaked(h)) Gone(h); break;
-            case 0x0017 or 0x8002 or 0x8018: if (Manage(h)) { Apply(); Focus(h); } break;
+            case 0x0017 or 0x8002 or 0x8018: 
+                if (!Manage(h)) break;
+                Apply();
+                if (Game == 0 || GameDetector.IsGame(h)) Focus(h);   // a popup must not pull the person out of the game
+                break;
         }
     }
 
     // ---- entrada e saída de janelas
 
     /// Janela de programa de verdade (não menu, dica, painel do sistema...).
-    bool IsApp(nint h)
+    bool IsApp(nint h, bool anyStyle = false)
     {
         if (GetAncestor(h, 2) != h || !IsWindowVisible(h) || (IsCloaked(h) && !Cloak.IsHidden(h))) return false;
         long style = GetWindowLongPtrW(h, -16), ex = GetWindowLongPtrW(h, -20);
-        if ((style & 0x40000000) != 0 || (ex & 0x08000080) != 0 || (style & 0x00C00000) != 0x00C00000) return false;
+        if ((style & 0x40000000) != 0 || (ex & 0x08000080) != 0) return false;
+        if ((style & 0x00C00000) != 0x00C00000 && !anyStyle && !GameDetector.IsGame(h)) return false;   // no title bar: only games
         GetWindowThreadProcessId(h, out uint pid);
         if (pid == Environment.ProcessId) return false;
         var title = Title(h);
@@ -132,14 +143,15 @@ sealed class WindowManager
         // Janela de programa em modo administrador: o Windows não nos deixa mexer nela.
         if (!SetWindowPos(h, 0, 0, 0, 0, 0, NoMove | NoSize | NoZOrder | NoActivate)) return false;
 
+        bool game = GameDetector.IsGame(h);
         GetWindowRect(h, out var r);
         var p = new PLACEMENT { Size = 44 };
-        _original[h] = (r, IsZoomed(h) && GetWindowPlacement(h, ref p) ? p : null);
+        if (!game) _original[h] = (r, IsZoomed(h) && GetWindowPlacement(h, ref p) ? p : null);
         int n = State.Current.Homes.Remove($"{h}:{pid}", out int home) ? home : Current;
         var ws = _ws[n];
         _home[h] = n;
         bool dialog = GetWindow(h, 4) != 0 || (style & 0x00050000) != 0x00050000;   // tem dono, ou não redimensiona/maximiza
-        if (dialog || n == Scratch) ws.Floating.Add(h);
+        if (dialog || game || n == Scratch) ws.Floating.Add(h);
         else ws.Tiles.Insert(h, ws.Focused, Screen);
         ws.Fullscreen = ws.Maximized = 0;
         if (ws.Focused == 0) ws.Focused = h;
@@ -191,14 +203,47 @@ sealed class WindowManager
         if (h != 0) { _recent.Remove(h); _recent.Insert(0, h); }
         if (old != 0 && old != h && _home.ContainsKey(old)) Decorate(old, false);
         if (h != 0) { _ws[_home[h]].Focused = h; Decorate(h, true); }
-        _ring.Follow(h, IsFullscreen);
+        _ring.Follow(GameDetector.IsGame(h) ? 0 : h, IsFullscreen);
         // Focar outra janela do mosaico desfaz o maximizado, senão ela ficaria escondida atrás.
         if (Cur.Maximized != 0 && h != Cur.Maximized && Cur.Tiles.Has(h)) { Cur.Maximized = 0; Apply(); }
         Changed?.Invoke();
     }
 
+    /// Who is in front and whether it takes the whole screen. The bar, the mouse hook and the overlay follow this.
+    void LookAtFront()
+    {
+        var h = GetForegroundWindow();
+        GetWindowThreadProcessId(h, out uint pid);
+        if (h != 0 && pid == Environment.ProcessId) return;   // our menu over a game does not end the game
+        bool app = h != 0 && !Cloak.IsHidden(h) && IsApp(h, anyStyle: true);   // hidden in another workspace is not in front
+        GetWindowRect(h, out var r);
+        bool covered = app && (GetWindowLongPtrW(h, -16) & 0x00C00000) != 0x00C00000 && r.L <= 0 && r.T <= 0 && r.R >= Monitor.W && r.B >= Monitor.H;
+        nint game = app && GameDetector.IsGame(h) ? h : 0;
+        if (covered == _covered && game == Game) return;
+        (_covered, Game) = (covered, game);
+        _ring.Follow(Game != 0 ? 0 : Active, IsFullscreen);
+        Changed?.Invoke();
+    }
+
+    /// Marks or unmarks the program in front as a game and remembers it.
+    public void ToggleGame()
+    {
+        var h = GetForegroundWindow();
+        GetWindowThreadProcessId(h, out uint pid);
+        if (pid == Environment.ProcessId) h = Active;
+        if (h == 0 || !IsApp(h, anyStyle: true)) return;
+        GameDetector.Mark(h, !GameDetector.IsGame(h));
+        Gone(h);   // comes back in by the right door: free if it is a game, tiled if not
+        if (GameDetector.IsGame(h)) Undecorate(h);
+        Manage(h);
+        Apply();
+        if (_home.ContainsKey(h)) Focus(h);
+        LookAtFront();
+    }
+
     async void OnForeground(nint h)
     {
+        LookAtFront();
         GetWindowThreadProcessId(h, out uint pid);
         if (pid == Environment.ProcessId || h != GetForegroundWindow()) return;
         if (Manage(h)) Apply();
@@ -217,8 +262,19 @@ sealed class WindowManager
         SetActive(h);
     }
 
+    /// Windows defaults for what Decorate changes.
+    static void Undecorate(nint h)
+    {
+        foreach (var (attribute, original) in new[] { (33, 0), (34, -1), (35, -1), (36, -1), (20, 0) })
+        {
+            int v = original;
+            DwmSetWindowAttribute(h, attribute, ref v, 4);
+        }
+    }
+
     void Decorate(nint h, bool active)
     {
+        if (GameDetector.IsGame(h)) return;
         void Set(int attribute, int value) => DwmSetWindowAttribute(h, attribute, ref value, 4);
         Set(33, 1);                                                                  // canto reto
         Set(34, Themes.Theme.ColorRef(active ? _theme.Accent : _theme.Dim));          // borda
@@ -259,7 +315,7 @@ sealed class WindowManager
             _animator.Move(Cur.Maximized, w with { Y = w.Y + BarHeight, H = w.H - BarHeight }, animate);
         }
         _groupBars.Update(IsFullscreen ? [] : Cur.Tiles.Groups.Select(g => (Gap(g.Area), g.Tabs, g.Tab)));
-        _ring.Follow(Active, IsFullscreen);
+        _ring.Follow(Game != 0 ? 0 : Active, IsFullscreen);
         Changed?.Invoke();
     }
 
@@ -303,6 +359,8 @@ sealed class WindowManager
     /// O app mudou de tamanho sozinho: botão de maximizar, F11, vídeo em tela cheia.
     void OnMoved(nint h)
     {
+        if (h == GetForegroundWindow()) LookAtFront();
+        if (GameDetector.IsGame(h)) return;
         if (_home.TryGetValue(h, out int n) && n == Current && !Cloak.IsHidden(h))
         {
             bool caption = (GetWindowLongPtrW(h, -16) & 0x00C00000) == 0x00C00000;
@@ -329,7 +387,10 @@ sealed class WindowManager
         if (h == Active) _ring.Follow(h, IsFullscreen);
     }
 
-    public void ToggleMaximize() { if (Active != 0 && _home[Active] == Current) ToggleMaximize(Active); }
+    /// Layout commands do nothing on a game: resizing from outside breaks many of them.
+    bool CanShape(nint h) => h != 0 && _home[h] == Current && !GameDetector.IsGame(h);
+
+    public void ToggleMaximize() { if (CanShape(Active)) ToggleMaximize(Active); }
 
     void ToggleMaximize(nint h)
     {
@@ -351,7 +412,7 @@ sealed class WindowManager
     public void DragBegin(int x, int y, bool resize)
     {
         var h = GetAncestor(WindowFromPoint(new() { X = x, Y = y }), 2);
-        if (!_home.ContainsKey(h) || h == Cur.Fullscreen || h == Cur.Maximized) return;
+        if (!_home.ContainsKey(h) || h == Cur.Fullscreen || h == Cur.Maximized || GameDetector.IsGame(h)) return;
         Focus(h);
         _animator.Cancel(h);
         GetWindowRect(h, out var r);
@@ -432,6 +493,7 @@ sealed class WindowManager
         Apply();
         Focus(Cur.Focused);
         foreach (var h in old.All) Cloak.Hide(h);
+        LookAtFront();
     }
 
     public void Cycle(int step)
@@ -443,7 +505,7 @@ sealed class WindowManager
     public void SendTo(int n, bool follow)
     {
         var h = Active;
-        if (h == 0 || _home[h] == n) return;
+        if (h == 0 || _home[h] == n || (n == Scratch && GameDetector.IsGame(h))) return;
         var from = _ws[_home[h]];
         bool floating = from.Floating.Contains(h) && from != _ws[Scratch];
         Detach(from, h);
@@ -456,6 +518,7 @@ sealed class WindowManager
         if (n != Current) Cloak.Hide(h);
         Apply();
         Focus(Cur.Focused);
+        LookAtFront();
     }
 
     public void ToggleScratch()
@@ -488,7 +551,7 @@ sealed class WindowManager
     public void ToggleFloat()
     {
         var h = Active;
-        if (h == 0 || _home[h] != Current) return;
+        if (!CanShape(h)) return;
         if (Cur.Fullscreen == h) Cur.Fullscreen = 0;
         if (Cur.Floating.Remove(h)) Cur.Tiles.Insert(h, 0, Screen);
         else { Cur.Tiles.Remove(h); Cur.Floating.Add(h); Center(h, .6); }
@@ -498,7 +561,7 @@ sealed class WindowManager
     public void ToggleFullscreen()
     {
         var h = Active;
-        if (h == 0 || _home[h] != Current) return;
+        if (!CanShape(h)) return;
         bool leaving = Cur.Fullscreen == h;
         (Cur.Fullscreen, Cur.FullscreenByApp) = (leaving ? 0 : h, false);
         if (leaving && Cur.Floating.Contains(h)) Center(h, .6);
@@ -523,11 +586,7 @@ sealed class WindowManager
         foreach (var (h, (r, maximized)) in _original)
         {
             _animator.Cancel(h);
-            foreach (var (attribute, original) in new[] { (33, 0), (34, -1), (35, -1), (36, -1), (20, 0) })
-            {
-                int v = original;
-                DwmSetWindowAttribute(h, attribute, ref v, 4);
-            }
+            Undecorate(h);
             if (maximized is { } p) SetWindowPlacement(h, ref p);
             else SetWindowPos(h, 0, r.L, r.T, r.R - r.L, r.B - r.T, NoZOrder | NoActivate | Async);
         }

@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using Telha.Bar;
+using Telha.Games;
 using Telha.Hotkeys;
 using Telha.Menu;
 using Telha.Themes;
@@ -16,7 +17,8 @@ static class Program
     [STAThread]
     static int Main(string[] args)
     {
-        if (args.Contains("--selftest")) { Tree.SelfTest(); Languages.Text.SelfTest(); return 0; }
+        if (args.Contains("--selftest")) { Tree.SelfTest(); Languages.Text.SelfTest(); FrameMeter.SelfTest(); GameDetector.SelfTest(); return 0; }
+        if (args is ["--allow-fps", var user]) return FramePermission.Grant(user);
 
         using var mutex = new Mutex(true, "Telha", out bool first);
         if (!first) return 1;
@@ -53,7 +55,7 @@ static class Program
         var wallpaper = Wallpaper(only == "telha-teste" ? 0 : 1);   // no e2e o fundo cobre a área de trabalho real
         if (!sandbox) Taskbar.Hide();   // antes da barra: a bandeja dela passa a responder no lugar da do Explorer
         var bar = new BarWindow(wm);
-        var bindings = Commands.Setup(wm, bar, new MenuWindow(wm));
+        var bindings = Commands.Setup(wm, bar, new MenuWindow(wm), new OverlayWindow(wm));
         Commands.PaintSystem = only != "telha-teste";
         Commands.SetTheme(theme);
 
@@ -62,6 +64,8 @@ static class Program
         bar.Show();
         Apps.Refresh();
         InputHook.Start(bindings, wm, new Switcher.SwitcherWindow(wm), a => app.Dispatcher.BeginInvoke(a));
+        bool playing = false;
+        wm.Changed += () => { if (playing != (wm.Game != 0)) InputHook.Mouse(!(playing = wm.Game != 0)); };
         wm.Start();
         app.Exit += (_, _) => app.Dispatcher.InvokeShutdown();
         // Um erro num comando não pode deixar a pessoa sem gerenciador de janelas: anota e segue.

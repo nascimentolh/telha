@@ -9,8 +9,8 @@ function Win($n) { [U]::FindWindowW([NullString]::Value, "telha-teste $n") }
 function Rect($n) { Frame (Win $n) }
 function Cloaked($n) { Cloak (Win $n) }
 $procs = @()
-function Spawn($n) {
-  $code = "Add-Type -A System.Windows.Forms; `$f=[Windows.Forms.Form]@{Text='telha-teste $n';Width=500;Height=400;BackColor='#16161e'}; `$f.Controls.Add([Windows.Forms.Label]@{Text='janela $n';ForeColor='#c0caf5';Font='Consolas,28';Dock='Fill';TextAlign='MiddleCenter'}); [Windows.Forms.Application]::Run(`$f)"
+function Spawn($n, $setup = '') {
+  $code = "Add-Type -A System.Windows.Forms; `$f=[Windows.Forms.Form]@{Text='telha-teste $n';Width=500;Height=400;BackColor='#16161e'}; `$f.Controls.Add([Windows.Forms.Label]@{Text='janela $n';ForeColor='#c0caf5';Font='Consolas,28';Dock='Fill';TextAlign='MiddleCenter'}); $setup; [Windows.Forms.Application]::Run(`$f)"
   $i = [Diagnostics.ProcessStartInfo]::new('powershell', "-NoProfile -EncodedCommand " + [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($code)))
   $i.UseShellExecute = $false; $i.CreateNoWindow = $true   # sem SW_HIDE, que esconderia a janela também
   $script:procs += [Diagnostics.Process]::Start($i)
@@ -101,6 +101,25 @@ try {
   Press 'Esc'
   Press 'Super+K'; Shot 'atalhos'; Press 'Esc'
   Press 'Super+Ctrl+Shift+Space'; Shot 'temas'; Press 'Esc'
+  # jogo de mentira: sem borda, tela inteira
+  Spawn 'game 1' "`$f.FormBorderStyle='None'; `$f.StartPosition='Manual'; `$f.Bounds=[Windows.Forms.Screen]::PrimaryScreen.Bounds"
+  [void][U]::SetForegroundWindow((Win 'game 1')); Start-Sleep 1
+  $bar = [U]::FindWindowW([NullString]::Value, 'Telha Bar'); $panel = [U]::FindWindowW([NullString]::Value, 'Telha Overlay')
+  $g = Rect 'game 1'; Shot 'jogo'
+  Check 'jogo fica do tamanho que pediu' ($g.L -eq 0 -and $g.T -eq 0 -and $g.Rt -eq $W -and $g.B -eq $H)
+  Check 'barra e anel somem no jogo' (-not [U]::IsWindowVisible($bar) -and -not [U]::IsWindowVisible($ring))
+  Check 'jogo sem transparencia' (-not (Layered (Win 'game 1')))
+  Check 'painel aparece por cima, sem tomar o foco' ([U]::IsWindowVisible($panel) -and [U]::Above($panel, (Win 'game 1')) -and [U]::GetForegroundWindow() -eq (Win 'game 1'))
+  Press 'Super+F'; Press 'Super+T'; $g = Rect 'game 1'
+  Check 'comandos de mosaico nao mexem no jogo' ($g.L -eq 0 -and $g.T -eq 0 -and $g.Rt -eq $W -and $g.B -eq $H)
+  Press 'Super+Shift+P'
+  Check 'Super+Shift+P esconde o painel' (-not [U]::IsWindowVisible($panel)); Press 'Super+Shift+P'
+  Press 'Super+3'
+  Check 'sair para outro espaco esconde jogo e painel, barra volta' ((Cloaked 'game 1') -and -not [U]::IsWindowVisible($panel) -and [U]::IsWindowVisible($bar))
+  Press 'Super+1'; $g = Rect 'game 1'
+  Check 'voltar devolve o jogo inteiro' (-not (Cloaked 'game 1') -and $g.T -eq 0 -and $g.B -eq $H -and [U]::IsWindowVisible($panel))
+  Press 'Super+W'
+  Check 'fechar o jogo devolve a barra' ([U]::IsWindowVisible($bar) -and -not [U]::IsWindowVisible($panel))
   $h2 = Win 2; $fg = [U]::GetForegroundWindow()
   Press 'Super+W'
   Check 'Super+W fecha e foca a outra' (((Win 2) -eq 0) -xor ((Win 3) -eq 0))

@@ -25,6 +25,10 @@ static class InputHook
 {
     const int Dummy = 0xE8;   // tecla sem função: entre Win↓ e Win↑ ela impede o Menu Iniciar de abrir
     static HookProc? _proc, _mouse;
+    static uint _thread;
+
+    /// A global mouse hook sees every movement, and a gaming mouse sends thousands per second. Off while playing.
+    public static void Mouse(bool on) => PostThreadMessageW(_thread, 0x8000, on ? 1 : 0, 0);
 
     public static void Start(IEnumerable<Binding> bindings, Tiling.WindowManager wm, Switcher.SwitcherWindow switcher, Action<Action> post)
     {
@@ -112,8 +116,16 @@ static class InputHook
         new Thread(() =>
         {
             if (SetWindowsHookExW(13, _proc, 0, 0) == 0) { State.Log("falha ao instalar o hook de teclado"); return; }
-            if (SetWindowsHookExW(14, _mouse, 0, 0) == 0) State.Log("falha ao instalar o hook de mouse");
-            while (GetMessageW(out _, 0, 0, 0) > 0) { }
+            nint mouse = SetWindowsHookExW(14, _mouse, 0, 0);
+            if (mouse == 0) State.Log("falha ao instalar o hook de mouse");
+            _thread = GetCurrentThreadId();
+            while (GetMessageW(out var m, 0, 0, 0) > 0)
+            {
+                if (m.M != 0x8000 || (m.W == 1) == (mouse != 0)) continue;
+                if (m.W == 1) { mouse = SetWindowsHookExW(14, _mouse, 0, 0); continue; }
+                UnhookWindowsHookEx(mouse);
+                (mouse, drag) = (0, 0);
+            }
         }) { IsBackground = true, Priority = ThreadPriority.Highest }.Start();
     }
 

@@ -115,6 +115,20 @@ static class Text
         ["Tray icons (right click: Windows taskbar)"] = ("Ícones da bandeja (botão direito: barra do Windows)", "Iconos de la bandeja (clic derecho: barra de Windows)"),
         ["Network"] = ("Rede", "Red"),
         ["Memory in use"] = ("Memória em uso", "Memoria en uso"),
+        ["Games"] = ("Jogos", "Juegos"),
+        ["overlay, FPS"] = ("painel, FPS", "panel, FPS"),
+        ["Performance overlay"] = ("Painel de desempenho", "Panel de rendimiento"),
+        ["Performance overlay in games"] = ("Painel de desempenho nos jogos", "Panel de rendimiento en los juegos"),
+        ["Show the overlay now"] = ("Mostrar o painel agora", "Mostrar el panel ahora"),
+        ["Treat this app as a game / stop"] = ("Tratar este app como jogo / parar", "Tratar esta app como juego / dejar de hacerlo"),
+        ["Treat {0} as a game"] = ("Tratar {0} como jogo", "Tratar {0} como juego"),
+        ["{0} is not a game"] = ("{0} não é um jogo", "{0} no es un juego"),
+        ["FPS counter"] = ("Contador de FPS", "Contador de FPS"),
+        ["Allow the FPS counter"] = ("Permitir o contador de FPS", "Permitir el contador de FPS"),
+        ["asks for administrator once"] = ("pede administrador uma vez", "pide administrador una vez"),
+        ["needs permission (Games menu)"] = ("precisa de permissão (menu Jogos)", "necesita permiso (menú Juegos)"),
+        ["Done. Sign out and back in to finish"] = ("Pronto. Saia da conta e entre de novo para concluir", "Listo. Cierra sesión y vuelve a entrar para terminar"),
+        ["Permission not granted"] = ("Permissão não concedida", "Permiso no concedido"),
     };
 
     public static event Action? Changed;

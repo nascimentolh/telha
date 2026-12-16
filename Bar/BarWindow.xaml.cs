@@ -150,6 +150,7 @@ partial class BarWindow : Window
 
     void Tick()
     {
+        if (_wm.Game != 0 && _wm.IsFullscreen) return;   // nobody sees the bar; leave the CPU to the game
         Settle();
         RefreshMusic();
         var now = DateTime.Now;

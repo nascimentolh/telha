@@ -100,6 +100,11 @@ static partial class Native
     [DllImport("dwmapi.dll")] public static extern int DwmUnregisterThumbnail(nint t);
     [DllImport("dwmapi.dll")] public static extern int DwmQueryThumbnailSourceSize(nint t, out POINT size);
     [DllImport("dwmapi.dll")] public static extern int DwmUpdateThumbnailProperties(nint t, ref THUMBNAIL p);
+    [DllImport("kernel32.dll")] public static extern nint OpenProcess(int access, bool inherit, uint pid);
+    [DllImport("kernel32.dll")] public static extern bool CloseHandle(nint h);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern bool QueryFullProcessImageNameW(nint p, int flags, StringBuilder s, ref int size);
+    [DllImport("user32.dll")] public static extern bool UnhookWindowsHookEx(nint h);
+    [DllImport("user32.dll")] public static extern bool PostThreadMessageW(uint tid, uint m, nint w, nint l);
     [DllImport("kernel32.dll")] public static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
 
     public const uint NoSize = 1, NoMove = 2, NoZOrder = 4, NoActivate = 0x10, Async = 0x4000;

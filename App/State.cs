@@ -15,6 +15,9 @@ sealed class State
     public int? TaskbarState { get; set; }
     public int? AppsLight { get; set; }
     public int? SystemLight { get; set; }
+    public bool Overlay { get; set; } = true;
+    /// Programs the person marked as game (true) or not a game (false), by path.
+    public Dictionary<string, bool> Games { get; set; } = [];
     public bool Transparency { get; set; } = true;
 
     static readonly string Folder = Path.Combine(
