@@ -1,6 +1,6 @@
-# Material de terceiros
+# Third-party material
 
-As paletas de cores em `Themes/Theme.cs` vêm do [Omarchy](https://github.com/basecamp/omarchy), sob a licença abaixo.
+The color palettes in `Themes/Theme.cs` come from [Omarchy](https://github.com/basecamp/omarchy), under the license below.
 
 ```
 Copyright (c) David Heinemeier Hansson

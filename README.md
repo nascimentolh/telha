@@ -1,43 +1,47 @@
 # Telha
 
-Um desktop no estilo do [Omarchy](https://omarchy.org) para o Windows 11: as janelas se organizam sozinhas, lado a lado, e quase tudo se faz pelo teclado.
+**English** · [Português](README.pt-BR.md) · [Español](README.es.md)
 
-> **Estado:** experimental, recém-nascido. Funciona, mas espere arestas.
+An [Omarchy](https://omarchy.org)-style desktop for Windows 11: windows arrange themselves side by side, and almost everything happens from the keyboard.
 
-![Alt+Tab com miniaturas ao vivo e o espaço de cada janela](docs/alttab.png)
+> **Status:** experimental, newborn. It works, but expect rough edges.
 
-## A ideia
+![Alt+Tab with live thumbnails and each window's workspace](docs/alttab.png)
 
-Quem usa Omarchy, ou lê o [Fabio Akita escrevendo sobre ele](https://akitaonrails.com/tags/omarchy/), quer aquilo: abrir um programa e ele já cair no lugar certo, pular entre espaços com uma tecla, um tema só em tudo. Mas nem todo mundo pode largar o Windows.
+## The idea
 
-O Telha leva essa experiência para dentro do Windows, sem trocar de sistema e sem juntar cinco ferramentas. É um único programa, escrito do zero em C#/WPF sobre as APIs do próprio Windows, **sem nenhum pacote de terceiros**. Ao sair, ele devolve janelas, barra de tarefas e cores como estavam.
+People who use Omarchy, or read [Fabio Akita writing about it](https://akitaonrails.com/tags/omarchy/), want that: open a program and it lands in the right place, jump between workspaces with one key, one theme across everything. But not everyone can leave Windows.
 
-O nome: *tile*, em inglês, é telha.
+Telha brings that experience into Windows, without switching systems and without gluing five tools together. It is a single program, written from scratch in C#/WPF on top of Windows' own APIs, with **no third-party packages**. When you quit, it puts windows, taskbar and colors back as they were.
+
+The name: *telha* is Portuguese for roof tile.
 
 ```
  ┌───────────────┬───────┐
- │               │   2   │   Cada janela nova divide ao meio
- │       1       ├───┬───┤   a que está em foco (dwindle,
- │               │ 3 │ 4 │   o layout do Hyprland).
+ │               │   2   │   Each new window splits
+ │       1       ├───┬───┤   the focused one in half
+ │               │ 3 │ 4 │   (dwindle, Hyprland's layout).
  └───────────────┴───┴───┘
 ```
 
-## O que tem
+## What it has
 
-- **Mosaico automático** com espaçamento, animação, borda na janela em foco e transparência nas outras
-- **10 espaços** e um scratchpad, lembrados quando o Telha reinicia
-- **Abas:** várias janelas no mesmo lugar, como os grupos do Hyprland
-- **Mouse:** `Super` + arrastar move, com o botão direito redimensiona
-- **Barra:** espaços com os ícones dos apps, música, clima, bandeja, CPU e memória
-- **Menus próprios** para aplicativos, Wi-Fi, som (com volume por app), temas e sistema
-- **Alt+Tab próprio**, com miniaturas ao vivo de todos os espaços
-- **11 temas** do Omarchy, que também pintam o Windows Terminal e o modo claro/escuro do Windows
+- **Automatic tiling** with gaps, animation, a border on the focused window and transparency on the others
+- **10 workspaces** and a scratchpad, remembered when Telha restarts
+- **Tabs:** several windows in the same spot, like Hyprland groups
+- **Mouse:** `Super` + drag moves, with the right button it resizes
+- **Bar:** workspaces with app icons, music, weather, tray, CPU and memory
+- **Its own menus** for apps, Wi-Fi, sound (with per-app volume), themes and system
+- **Its own Alt+Tab**, with live thumbnails from every workspace
+- **Game mode** with a performance overlay
+- **11 themes** from Omarchy, which also paint Windows Terminal and Windows' light/dark mode
+- **English, Portuguese and Spanish**, following Windows or picked in the menu
 
-![Menu de som](docs/som.png)
+![Sound menu](docs/som.png)
 
-## Instalar
+## Install
 
-Precisa do Windows 11 e do [SDK do .NET 10](https://dotnet.microsoft.com/download).
+You need Windows 11 and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
 ```powershell
 git clone https://github.com/nascimentolh/telha
@@ -46,59 +50,72 @@ dotnet build -c Release
 bin\Release\telha.exe
 ```
 
-Para sair: `Super+Alt+Espaço` › **Sair do Telha**. No mesmo menu dá para iniciar junto com o Windows.
+To quit: `Super+Alt+Space` › **Quit Telha**. The same menu has the language and the option to start with Windows.
 
-Se ele morrer no meio e deixar janelas escondidas, isto traz tudo de volta:
+If it dies halfway and leaves windows hidden, this brings everything back:
 
 ```powershell
-bin\Release\telha.exe --restaurar
+bin\Release\telha.exe --restore
 ```
 
-## Atalhos
+## Games
 
-`Super` é a tecla Windows. `Super+K` mostra a lista completa.
+When a game is in front, Telha steps aside: it does not tile, resize or decorate the game, hides the bar, turns off its mouse hook and does not let new windows pull you out of the match.
 
-| Atalho | O que faz |
+Games are recognized by the Steam, Epic, Xbox, Riot, GOG, EA and Ubisoft folders, and by the list Windows itself keeps. If it misses one, `Super+Ctrl+P` marks the program in front as a game, and Telha remembers.
+
+The overlay shows FPS, frame time, 1% low, a frame graph, GPU, VRAM, CPU and RAM. `Super+Shift+P` turns it on and off.
+
+- **Nothing is injected into the game.** The overlay is an ordinary window, and FPS comes from the events Windows itself emits (the method used by PresentMon).
+- **FPS needs one permission.** Windows only shows those events to members of *Performance Log Users*. `Super+Alt+Space` › **Games** › **Allow the FPS counter** asks for administrator once; then sign out and back in. Everything else works without it.
+- **GPU data is NVIDIA only** for now.
+- In **exclusive fullscreen** the overlay may not show up. Use borderless mode.
+
+## Shortcuts
+
+`Super` is the Windows key. `Super+K` shows the full list.
+
+| Shortcut | What it does |
 |---|---|
 | `Super+Enter` | Terminal |
-| `Super+Espaço` | Abrir aplicativo |
-| `Super+Alt+Espaço` | Menu do Telha |
-| `Super+W` | Fechar janela |
-| `Super+setas` | Mudar o foco |
-| `Super+Shift+setas` | Trocar a janela de lugar |
-| `Super+-` / `Super+=` | Mover a divisória |
-| `Super+J` | Trocar a direção da divisão |
-| `Super+T` | Flutuar / voltar ao mosaico |
-| `Super+F` | Tela cheia |
-| `Super+Alt+F` | Maximizar, mantendo a barra |
-| `Super+1…0` | Ir para o espaço |
-| `Super+Shift+1…0` | Levar a janela para o espaço |
-| `Super+Shift+Alt+1…0` | Mandar a janela sem ir junto |
-| `Super+Tab` | Próximo espaço |
-| `Super+S` / `Super+Alt+S` | Scratchpad / mandar para ele |
-| `Super+A` | Agrupar em abas / desfazer |
-| `Super+Alt+setas` | Juntar em abas com a vizinha |
-| `Super+Ctrl+W` / `Super+Ctrl+A` | Wi-Fi / som |
-| `Super+Ctrl+Shift+Espaço` | Temas |
+| `Super+Space` | Open app |
+| `Super+Alt+Space` | Telha menu |
+| `Super+W` | Close window |
+| `Super+arrows` | Move focus |
+| `Super+Shift+arrows` | Swap windows |
+| `Super+-` / `Super+=` | Move the split |
+| `Super+J` | Toggle split direction |
+| `Super+T` | Float / back to tiling |
+| `Super+F` | Fullscreen |
+| `Super+Alt+F` | Maximize, keeping the bar |
+| `Super+1…0` | Go to workspace |
+| `Super+Shift+1…0` | Move the window to a workspace |
+| `Super+Shift+Alt+1…0` | Send the window without following it |
+| `Super+Tab` | Next workspace |
+| `Super+S` / `Super+Alt+S` | Scratchpad / send to it |
+| `Super+A` | Group into tabs / ungroup |
+| `Super+Alt+arrows` | Group with the neighbor |
+| `Super+Shift+P` / `Super+Ctrl+P` | Performance overlay / treat as a game |
+| `Super+Ctrl+W` / `Super+Ctrl+A` | Wi-Fi / sound |
+| `Super+Ctrl+Shift+Space` | Themes |
 
-Para mudar um atalho, edite [`App/Commands.cs`](App/Commands.cs) e recompile.
+To change a shortcut, edit [`App/Commands.cs`](App/Commands.cs) and rebuild.
 
-## Limites conhecidos
+## Known limits
 
-- Só o monitor principal é organizado; nos outros as janelas ficam livres.
-- Programas abertos como administrador ficam de fora, e os atalhos não funcionam enquanto um deles está em foco.
-- `Super+L` sempre bloqueia a tela: o Windows não deixa usar essa tecla.
-- Esconder janelas e trocar a saída de som dependem de interfaces internas do Windows, que podem mudar numa atualização.
-- A interface está só em português.
+- Only the main monitor is tiled; windows on the others are left alone.
+- Programs running as administrator stay out, and shortcuts do not work while one of them has focus.
+- `Super+L` always locks the screen: Windows does not give that key away.
+- Hiding windows and switching the sound output rely on internal Windows interfaces, which an update may change.
 
-## Privacidade
+## Privacy
 
-Nada é coletado. O único acesso à internet que o Telha faz sozinho é ao [wttr.in](https://wttr.in), a cada 30 minutos, para mostrar o clima; ele deduz a cidade pelo seu IP. Erros ficam só na sua máquina, em `%LOCALAPPDATA%\Telha\telha.log`.
+Nothing is collected. The only internet access Telha makes by itself is to [wttr.in](https://wttr.in), every 30 minutes, for the weather; it guesses the city from your IP. Errors stay on your machine, in `%LOCALAPPDATA%\Telha\telha.log`.
 
-## Contribuir
+## Contributing
 
-Veja o [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Créditos e licença
+## Credits and license
 
-[MIT](LICENSE). Inspirado no [Omarchy](https://github.com/basecamp/omarchy), de onde vêm os atalhos e as paletas dos temas ([aviso de licença](THIRD_PARTY.md)), e no [Hyprland](https://hypr.land). Projeto independente, sem ligação com eles.
+[MIT](LICENSE). Inspired by [Omarchy](https://github.com/basecamp/omarchy), the source of the shortcuts and theme palettes ([license notice](THIRD_PARTY.md)), and by [Hyprland](https://hypr.land). An independent project, not affiliated with them.

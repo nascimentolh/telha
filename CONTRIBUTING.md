@@ -1,57 +1,62 @@
-# Contribuindo com o Telha
+# Contributing to Telha
 
-Relatos de erro, ideias e código são bem-vindos, em português ou inglês.
+**English** · [Português](CONTRIBUTING.pt-BR.md) · [Español](CONTRIBUTING.es.md)
 
-## Relatar um erro
+Bug reports, ideas and code are welcome, in English, Portuguese or Spanish.
 
-Abra uma [issue](https://github.com/nascimentolh/telha/issues) com:
+## Reporting a bug
 
-- a versão do Windows (`winver`) e quantos monitores você usa;
-- o que fez, o que esperava e o que aconteceu;
-- o final de `%LOCALAPPDATA%\Telha\telha.log`, se existir.
+Open an [issue](https://github.com/nascimentolh/telha/issues) with:
 
-Antes de anexar uma captura de tela, confira o que aparece **por trás** das janelas transparentes.
+- your Windows version (`winver`) and how many monitors you use;
+- what you did, what you expected and what happened;
+- the end of `%LOCALAPPDATA%\Telha\telha.log`, if it exists.
 
-## Rodar e testar
+Before attaching a screenshot, check what shows **behind** the transparent windows.
+
+## Running and testing
 
 ```powershell
 dotnet build -c Release
-bin\Release\telha.exe --selftest   # lógica do mosaico, instantâneo
-pwsh tests\e2e.ps1                 # ponta a ponta, com janelas de mentira
-pwsh tests\terminais.ps1           # com os Windows Terminal já abertos; devolve cada um ao lugar
+bin\Release\telha.exe --selftest   # layout logic, instant
+pwsh tests\e2e.ps1                 # end to end, with fake windows
+pwsh tests\terminais.ps1           # with your open Windows Terminals; puts each one back
 ```
 
-Os dois últimos usam o seu desktop e o seu teclado de verdade. Feche o Telha, deixe o PC parado por 15 segundos e espere cerca de um minuto. Eles abortam se o foco sair das janelas de teste.
+The last two use your real desktop and keyboard. Close Telha, leave the PC alone for 15 seconds and wait about a minute. They abort if focus leaves the test windows.
 
-A variável `TELHA_SO` faz o Telha enxergar só as janelas com aquele prefixo no título (ou daquela classe), sem mexer no resto. É assim que os testes se isolam, e serve para experimentar.
+The `TELHA_SO` variable makes Telha see only windows whose title starts with that prefix (or that have that class) and leave the rest alone. That is how the tests isolate themselves, and it is handy for experimenting.
 
-## Onde fica cada coisa
+## Where things are
 
-| Pasta | O que tem |
+| Folder | What it has |
 |---|---|
-| `App/` | Início, atalhos e comandos, estado salvo, chamadas ao Windows |
-| `Tiling/` | Árvore do mosaico, espaços, foco, animação, abas, borda |
-| `Hotkeys/` | Teclado e mouse globais |
-| `Bar/` | Barra, bandeja, música, clima |
-| `Menu/` | O menu que todos os outros usam |
-| `Network/`, `Sound/`, `Switcher/`, `Themes/` | Wi-Fi, som, Alt+Tab, temas |
+| `App/` | Startup, shortcuts and commands, saved state, Windows calls |
+| `Tiling/` | Layout tree, workspaces, focus, animation, tabs, border |
+| `Hotkeys/` | Global keyboard and mouse |
+| `Bar/` | Bar, tray, music, weather |
+| `Menu/` | The menu every other one uses |
+| `Games/` | Game detection, FPS, sensors and the overlay |
+| `Languages/` | Every text, in the three languages |
+| `Network/`, `Sound/`, `Switcher/`, `Themes/` | Wi-Fi, sound, Alt+Tab, themes |
 
-Uma pasta por funcionalidade, sem camadas. Para começar, leia `Tiling/Tree.cs` (lógica pura, com teste no final) e `App/Commands.cs`.
+One folder per feature, no layers. To get started, read `Tiling/Tree.cs` (pure logic, with a test at the end) and `App/Commands.cs`.
 
-## O que orienta o projeto
+## What guides the project
 
-1. **Sem dependências de terceiros.** Só .NET e as APIs do Windows.
-2. **Devolver tudo ao sair.** Se o seu código muda algo no Windows ou na janela de outro programa, ele precisa desfazer em `Restore()` e em `--restaurar`, mesmo depois de uma queda. Guarde o valor original em `State` antes de mudar.
-3. **Nunca travar o teclado.** O hook só decide e enfileira; o trabalho acontece na thread da interface.
-4. **Pouco código.** A menor mudança que resolve. Sem configuração para o que ninguém pediu.
-5. **Na dúvida, como o Omarchy faz.** Atalho novo: veja antes qual ele usa.
+1. **No third-party dependencies.** Only .NET and the Windows APIs.
+2. **Give everything back on exit.** If your code changes something in Windows or in another program's window, it has to undo it in `Restore()` and in `--restore`, even after a crash. Save the original value in `State` before changing it.
+3. **Never block the keyboard.** The hook only decides and queues; the work happens on the UI thread.
+4. **Little code.** The smallest change that solves it. No settings for what nobody asked for.
+5. **When in doubt, do as Omarchy does.** New shortcut: check which one it uses first.
 
-## Enviar uma mudança
+## Sending a change
 
-- Um assunto por pull request, explicando o problema que ele resolve.
-- `--selftest` e `tests\e2e.ps1` passando. Mudou comportamento de janela? Acrescente uma checagem.
-- Comentários e mensagens de commit em português, dizendo o porquê.
+- One subject per pull request, explaining the problem it solves.
+- `--selftest` and `tests\e2e.ps1` passing. Changed window behavior? Add a check.
+- New comments and commit messages in English, saying why. Part of the older code still has comments in Portuguese.
+- New text on screen: write it in English inside `T("...")` and add the translations to `Languages/Text.cs`.
 
-Boas primeiras contribuições: vários monitores, tradução da interface e temas novos (`Themes/Theme.cs`).
+Good first contributions: multiple monitors, another language (`Languages/Text.cs`), AMD and Intel GPU sensors (`Games/Gpu.cs`) and new themes (`Themes/Theme.cs`).
 
-Ao contribuir, você concorda em licenciar seu código sob a [MIT](LICENSE).
+By contributing, you agree to license your code under the [MIT license](LICENSE).
